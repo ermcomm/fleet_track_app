@@ -1,119 +1,53 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_width="match_parent" android:layout_height="match_parent"
     android:fitsSystemWindows="true"
-    android:orientation="vertical"
-    android:padding="12dp">
+    android:orientation="vertical">
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/app_name"
-        android:textSize="24sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/local_test_notice"
-        android:textSize="12sp" />
-
-    <LinearLayout
-        style="?android:attr/buttonBarStyle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <Button
-            android:id="@+id/start_tracking"
-            style="?android:attr/buttonBarButtonStyle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/start_tracking" />
-        <Button
-            android:id="@+id/stop_tracking"
-            style="?android:attr/buttonBarButtonStyle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/stop_tracking" />
-        <Button
-            android:id="@+id/clear_log"
-            style="?android:attr/buttonBarButtonStyle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/clear_log" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="18dp" android:paddingEnd="18dp"
+        android:paddingTop="8dp" android:gravity="center_vertical">
+        <ImageView android:layout_width="38dp" android:layout_height="38dp"
+            android:background="@drawable/brand" android:padding="6dp"
+            android:importantForAccessibility="no" android:src="@drawable/ic_direction" />
+        <TextView style="@style/Title" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_marginStart="10dp" android:textSize="23sp" android:text="@string/app_name" />
+        <Button android:id="@+id/toggle_view" style="@style/Action"
+            android:background="@drawable/chip" android:text="@string/show_map" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:accessibilityLiveRegion="polite"
-        android:paddingBottom="6dp"
-        android:text="@string/tracking_stopped"
-        android:textStyle="bold" />
+    <TextView android:id="@+id/status" style="@style/Caption"
+        android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingTop="8dp" android:paddingBottom="12dp"
+        android:accessibilityLiveRegion="polite" android:textStyle="bold"
+        android:textSize="15sp" android:text="@string/tracking_stopped" />
 
-    <TextView
-        android:id="@+id/notification_notice"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/notification_notice"
-        android:textSize="12sp"
-        android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/location_details"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/no_locations"
-        android:textIsSelectable="true"
-        android:textSize="13sp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-        <TextView
-            android:id="@+id/log_count"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:textSize="12sp" />
-        <Button
-            android:id="@+id/toggle_view"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/show_map" />
-    </LinearLayout>
-
-    <ViewFlipper
-        android:id="@+id/content_flipper"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-        <ListView
-            android:id="@+id/location_log"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:dividerHeight="1dp" />
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:orientation="vertical">
-            <org.osmdroid.views.MapView
-                android:id="@+id/map"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
+    <ViewFlipper android:id="@+id/content_flipper"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <ListView android:id="@+id/location_log" android:layout_width="match_parent" android:layout_height="match_parent"
+            android:paddingStart="18dp" android:paddingEnd="18dp" android:clipToPadding="false" android:paddingBottom="12dp"
+            android:divider="@android:color/transparent" android:dividerHeight="10dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+            <TextView android:id="@+id/location_details" style="@style/Caption"
+                android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingBottom="6dp" android:textIsSelectable="true" />
+            <org.osmdroid.views.MapView android:id="@+id/map"
+                android:layout_width="match_parent" android:layout_height="0dp"
                 android:layout_weight="1" />
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:autoLink="web"
-                android:text="@string/map_attribution"
-                android:textSize="12sp" />
+            <TextView style="@style/Caption" android:autoLink="web"
+                android:text="@string/map_attribution" android:textSize="12sp" />
         </LinearLayout>
     </ViewFlipper>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="18dp" android:paddingEnd="18dp"
+        android:orientation="vertical" android:background="#FFFFFF" android:elevation="6dp"
+        android:paddingTop="12dp" android:paddingBottom="10dp">
+        <Button android:id="@+id/start_tracking" style="@style/Primary"
+            android:background="@drawable/record"
+            android:drawableStart="@drawable/ic_begin"
+            android:text="@string/start_tracking" />
+        <Button android:id="@+id/stop_tracking" style="@style/Primary"
+            android:background="@drawable/finish"
+            android:drawableStart="@drawable/ic_end" android:visibility="gone"
+            android:text="@string/stop_tracking" />
+        <TextView style="@style/Caption" android:layout_gravity="center_horizontal"
+            android:paddingTop="7dp" android:text="@string/local_test_notice" />
+    </LinearLayout>
 </LinearLayout>

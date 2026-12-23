@@ -52,15 +52,15 @@ Keep the newest 1,000 points across sessions and display the newest 100. The tes
 history is private and can be cleared while stopped. It is **not an upload outbox**:
 its retention policy discards old points without checking delivery.
 
-Previous verification on Linux/WSL: **33 tests passed, no lint findings, debug APK
-built**. The APK and reports are ignored build outputs and are not supplied by a
-fresh clone. Build them again on Windows. These results are historical evidence,
-not a claim that the incoming agent has run the checks.
+The dashboard refresh adds a pinned Start tracking / Stop tracking action and
+a scrollable last-fix card. See [testing.md](testing.md) for the 34-test run.
+Next, install the debug APK on a physical phone using the README instructions.
 
-No physical GPS drive, battery/endurance test or locked-screen phone test was
-performed by the previous agent. Emulator instructions were documented, but an
-interactive emulator run was not performed. Windows-native Gradle sync/build
-also remains to be verified.
+Windows PowerShell verification at `ec01f42` passed on the committed baseline
+and with the checkout's existing Gradle 8.13 / AGP 8.13.2 edits. See the
+[Windows record](testing.md#windows-validation) for lint differences, emulator
+coverage and the separate historical WSL run. IDE sync and physical-phone
+GPS, locked-screen and endurance checks remain unverified.
 
 Important limits:
 
@@ -117,7 +117,19 @@ Studio's bundled runtime. See [Android's JDK configuration guide](https://develo
 Set the project's Gradle JDK in **Settings > Build, Execution, Deployment > Build
 Tools > Gradle**, or its equivalent JVM selection in the installed Studio version.
 If the IDE offers migration to Gradle Daemon JVM criteria, retain Java 17.
-For a PowerShell build, `JAVA_HOME` must also point to the Windows JDK 17.
+For PowerShell, point `JAVA_HOME` to the Windows JDK 17. If the test executor
+exits with a PATH fragment as the main class, remove embedded double quotes
+from PATH for that shell and use a fresh Gradle process. For example:
+
+```powershell
+$env:JAVA_HOME = "$HOME\.jdks\openjdk-17.0.2" # adjust to the installed JDK 17
+$env:Path = $env:Path.Replace('"', '')
+.\gradlew.bat --version
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon --continue
+```
+
+These settings last only for this shell. The fresh process avoids reusing an
+old JVM's native library path. Independent checks continue if another fails.
 
 Install SDK platform 35 and build tools 34.0.0 through SDK Manager if absent;
 having a newer SDK installed does not supply these requested packages. Use the

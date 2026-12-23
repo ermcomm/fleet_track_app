@@ -20,6 +20,12 @@
   foreground session is supported by design; process-death/reboot recovery is
   not yet implemented. Evaluate supervised recovery before fleet deployment.
 
+## 2026-12-23 — Driver dashboard
+
+Keep the existing native views and service. Pin the relevant Start or Stop
+action below both views. Separate current service status from the last saved
+measurement and keep the point history scrollable. Preserve local-only logging.
+
 ## Remaining milestones
 
 1. Complete the physical-phone test matrix, including an extended locked-screen
@@ -43,5 +49,13 @@ Validation results belong in [testing.md](testing.md); update this list as work 
   of Studio's bundled runtime. Validate the Windows environment before upgrading
   build tools or changing application architecture.
 - Capture onboarding context and the first-session checklist in [handoff.md](handoff.md).
-  Windows build and interactive emulator validation are the next setup checks;
-  physical-phone acceptance and GPSWOX integration remain outstanding.
+  See [Windows validation](testing.md#windows-validation) for the follow-up.
+
+## 2026-12-23 — Native Windows validation
+
+- Keep the committed baseline. Validate the existing local Gradle and Android
+  plugin edits separately without adopting or reverting them.
+- Use the Windows SDK's adb on a separate port if the default port is occupied.
+  This avoids disturbing the existing listener. No WSL tooling is required.
+- Repeat the emulator checks on API 35 and run the physical-phone matrix before
+  tuning tracking. GPSWOX still requires a confirmed protocol and configuration.

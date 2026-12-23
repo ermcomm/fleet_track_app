@@ -1,12 +1,12 @@
 <resources>
     <string name="app_name">Fleet Track</string>
-    <string name="local_test_notice">On-device test log • GPSWOX upload is not connected</string>
-    <string name="start_tracking">Start</string>
-    <string name="stop_tracking">Stop</string>
+    <string name="local_test_notice">Saved on this device only • No GPSWOX upload</string>
+    <string name="start_tracking">Start tracking</string>
+    <string name="stop_tracking">Stop tracking</string>
     <string name="clear_log">Clear log</string>
     <string name="show_map">Show map</string>
     <string name="show_log">Show log</string>
-    <string name="tracking_stopped">Tracking stopped. Press Start to begin.</string>
+    <string name="tracking_stopped">Tracking stopped</string>
     <string name="tracking_interrupted">Tracking interrupted. Press Start to resume.</string>
     <string name="waiting_for_gps">Tracking active • Waiting for an accurate GPS fix…</string>
     <string name="tracking_gps">Tracking active • GPS</string>
@@ -21,12 +21,11 @@
     <string name="log_not_ready">The location log is not ready. Reopen the app if this continues.</string>
     <string name="tracking_channel">Vehicle tracking</string>
     <string name="tracking_notification_title">Fleet Track is recording your trip</string>
-    <string name="no_locations">No recorded locations yet. Start tracking outdoors for the first GPS test.</string>
-    <string name="log_count">Saved points: %1$d (limit %2$d)\nShowing newest %3$d</string>
+    <string name="no_locations">No points recorded yet\nStart tracking outdoors for a clear GPS signal.</string>
+    <string name="log_count">Saved %1$d / %2$d   •   Showing latest %3$d</string>
     <string name="last_recorded">Last recorded: %1$s</string>
     <string name="point_summary">%1$s • %2$s • accuracy ±%3$.0f m\n%4$.6f, %5$.6f\nSpeed: %6$s • Heading: %7$s\nAltitude (WGS84): %8$s%9$s</string>
-    <string name="point_log">%1$s\nSession: %2$s%3$s</string>
-    <string name="quality_details">\nReported uncertainty — speed: %1$s; heading: %2$s; altitude: %3$s</string>
+    <string name="quality_details">Reported uncertainty — speed: %1$s; heading: %2$s; altitude: %3$s</string>
     <string name="source_gps">GPS</string>
     <string name="source_network">Network fallback</string>
     <string name="not_available">N/A</string>
@@ -40,4 +39,15 @@
     <string name="clear_log_title">Clear all recorded locations?</string>
     <string name="clear_log_message">This deletes the on-device test log. No locations have been sent to GPSWOX.</string>
     <string name="map_attribution">© OpenStreetMap contributors — https://www.openstreetmap.org/copyright</string>
+    <string name="latest">Last recorded</string>
+    <string name="no_fix">No fix yet</string>
+    <string name="speed_label">Speed</string>
+    <string name="heading_label">Heading</string>
+    <string name="altitude_label">Altitude</string>
+    <string name="history">Location log</string>
+    <string name="fix_info">%1$s • ±%2$.0f m%3$s</string>
+    <string name="position">%1$.6f, %2$.6f</string>
+    <string name="log_title">%1$s • %2$s</string>
+    <string name="log_body">%1$s\nSpeed %2$s   •   Heading %3$s\nAltitude (WGS84) %4$s</string>
+    <string name="session_quality">Session %1$s\n%2$s</string>
 </resources>

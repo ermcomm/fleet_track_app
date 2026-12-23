@@ -22,6 +22,9 @@ is planned, not implemented. Keep that distinction clear in code, UI and docs.
 - On Windows use `gradlew.bat`, a Windows JDK 17 and the Windows Android SDK.
   The Android Studio runtime is separate from Gradle's JDK. Resolve environment
   problems against the pinned baseline before changing dependency/build versions.
+  Check the working tree for existing version edits. See `docs/handoff.md` for
+  Windows PATH troubleshooting and `docs/testing.md` for native Windows adb
+  when another process owns port 5037.
 - Tracking belongs to the foreground service, never to the activity lifecycle.
 - Start requires a driver's action and precise location permission. Stop must
   remove subscriptions and the foreground notification. Never add covert or

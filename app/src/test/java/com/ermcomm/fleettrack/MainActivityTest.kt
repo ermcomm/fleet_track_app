@@ -6,6 +6,9 @@ import android.content.pm.PackageManager
 import android.os.Looper
 import android.widget.Button
 import android.widget.TextView
+import com.ermcomm.fleettrack.tracking.LocationFix
+import com.ermcomm.fleettrack.tracking.LocationSource
+import com.ermcomm.fleettrack.tracking.RecordedPoint
 import com.ermcomm.fleettrack.tracking.TrackingService
 import org.junit.Assert.*
 import org.junit.Test
@@ -21,6 +24,22 @@ import org.robolectric.annotation.LooperMode
 @Config(sdk = [35], application = TestFleetTrackApplication::class)
 @LooperMode(LooperMode.Mode.PAUSED)
 class MainActivityTest {
+    @Test fun `dashboard distinguishes zero speed from absent heading and keeps the fix when stopped`() {
+        val app = RuntimeEnvironment.getApplication() as TestFleetTrackApplication
+        shadowOf(Looper.getMainLooper()).idle()
+        val screen = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = screen.get()
+        val fix = LocationFix(LocationSource.GPS, 0.0, 0.0, 1000L, 1000L, 4f, speedMetersPerSecond = 0f)
+        app.repository.append(RecordedPoint("test", fix)) { fail("Storage error") }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(activity.getString(R.string.speed_value, 0.0), activity.findViewById<TextView>(R.id.speed).text)
+        assertEquals(activity.getString(R.string.not_available), activity.findViewById<TextView>(R.id.heading).text)
+        assertTrue(activity.findViewById<TextView>(R.id.fix_time).text.isNotBlank())
+        assertTrue(activity.findViewById<Button>(R.id.start_tracking).isShown)
+        assertFalse(activity.findViewById<Button>(R.id.stop_tracking).isShown)
+        screen.pause().stop().destroy()
+    }
+
     @Test fun `closing and recreating the screen preserves an active service`() {
         val app = RuntimeEnvironment.getApplication() as TestFleetTrackApplication
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)

@@ -40,19 +40,31 @@ It covers installing the APK, simulating a drive and checking screen-off transit
 ## Driver operation
 
 1. Enable the phone's location services and open Fleet Track.
-2. Press **Start**, grant **Precise location / While using the app**, and allow
+2. Press **Start tracking**, grant **Precise location / While using the app**, and allow
    notifications for the ongoing tracking notification and its **Stop** action.
 3. Take the phone outdoors for the first GPS fix. Locking the screen, switching
    apps or rotating the phone does not intentionally stop the tracking service.
 4. Inspect the log or press **Show map** for the last recorded position. Network
    fallback points are labelled. The original fix time is always displayed.
-5. Press **Stop** in the app or notification. Existing points remain available.
+5. Press **Stop tracking** in the app or **Stop** in the notification. Existing points remain available.
 6. While stopped, **Clear log** deletes the test history after confirmation.
 
 Precise permission is required to start this vehicle tracker. Denying notification
 permission does not prevent recording, but Android may hide its drawer
 notification; the in-app Stop control remains available. Enable notifications in
 Android settings to restore the notification controls.
+
+The bottom button changes with the session. The dashboard shows the last saved
+point with its original timestamp, even when stopped. Scroll down for session
+and uncertainty details. **Show map** and **Show log** switch views.
+
+## Install a test build on a phone
+
+Build the debug APK as above. Connect the unlocked phone by USB, choose **File
+transfer** and copy `app/build/outputs/apk/debug/app-debug.apk` into **Download**.
+Open it in the phone's Files app and choose **Install**. If prompted, allow
+installs from that file manager for this install and turn the permission off
+afterwards. An update requires the same signing key. Uninstalling erases history.
 
 ## What gets recorded
 

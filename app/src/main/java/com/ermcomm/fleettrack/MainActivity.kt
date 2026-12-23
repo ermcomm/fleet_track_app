@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     private val repository get() = (application as FleetTrackApplication).repository
     private lateinit var map: MapView
     private lateinit var status: TextView
+    private lateinit var dashboard: View
     private lateinit var details: TextView
     private lateinit var startButton: Button
     private lateinit var stopButton: Button
@@ -54,14 +55,18 @@ class MainActivity : Activity() {
         details = findViewById(R.id.location_details)
         startButton = findViewById(R.id.start_tracking)
         stopButton = findViewById(R.id.stop_tracking)
-        clearButton = findViewById(R.id.clear_log)
+        val log = findViewById<ListView>(R.id.location_log)
+        dashboard = layoutInflater.inflate(R.layout.dashboard, log, false)
+        dashboard.findViewById<View>(R.id.fix_card).clipToOutline = true
+        log.addHeaderView(dashboard, null, false)
+        log.adapter = logAdapter
+        clearButton = dashboard.findViewById(R.id.clear_log)
         flipper = findViewById(R.id.content_flipper)
         toggleButton = findViewById(R.id.toggle_view)
         map = findViewById(R.id.map)
         map.setMultiTouchControls(true)
         map.controller.setZoom(2.0)
         map.controller.setCenter(GeoPoint(0.0, 0.0))
-        findViewById<ListView>(R.id.location_log).adapter = logAdapter
         pendingStart = savedInstanceState?.getBoolean("pending_start") ?: false
         permissionRequestInFlight = savedInstanceState?.getBoolean("permission_request") ?: false
         flipper.displayedChild = savedInstanceState?.getInt("displayed_child") ?: 0
@@ -140,16 +145,21 @@ class MainActivity : Activity() {
 
     private fun render(snapshot: TrackingSnapshot) {
         startButton.isEnabled = !snapshot.isTracking && snapshot.logReady
+        startButton.visibility = if (snapshot.isTracking) View.GONE else View.VISIBLE
+        stopButton.visibility = if (snapshot.isTracking) View.VISIBLE else View.GONE
+        startButton.alpha = if (startButton.isEnabled) 1f else 0.55f
         stopButton.isEnabled = snapshot.isTracking
         clearButton.isEnabled = !snapshot.isTracking && snapshot.logReady && snapshot.storedCount > 0
+        clearButton.visibility = if (clearButton.isEnabled) View.VISIBLE else View.GONE
         status.setText(snapshot.statusResource)
-        findViewById<TextView>(R.id.log_count).text = getString(
+        dashboard.findViewById<TextView>(R.id.log_count).text = getString(
             R.string.log_count, snapshot.storedCount, TrackLogDatabase.RETENTION_LIMIT, snapshot.points.size,
         )
         logAdapter.submit(snapshot.points)
         val latest = snapshot.points.firstOrNull()
+        renderDashboard(latest?.fix)
         details.text = if (latest == null) getString(R.string.no_locations) else
-            getString(R.string.last_recorded, formatFix(latest.fix))
+            getString(R.string.last_recorded, title(latest.fix))
         if (latest != mappedPoint) {
             mappedPoint = latest
             map.overlays.clear()
@@ -167,27 +177,55 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun renderDashboard(fix: LocationFix?) = with(dashboard) {
+        findViewById<TextView>(R.id.fix_source).text = fix?.let { source(it) } ?: getString(R.string.no_fix)
+        findViewById<TextView>(R.id.fix_time).text = fix?.let { timestamp(it) }
+        findViewById<TextView>(R.id.speed).text = speed(fix)
+        findViewById<TextView>(R.id.heading).text = heading(fix)
+        findViewById<TextView>(R.id.altitude).text = altitude(fix)
+        findViewById<TextView>(R.id.coordinates).apply {
+            text = fix?.let { position(it) }
+            visibility = if (fix == null) View.GONE else View.VISIBLE
+        }
+        findViewById<View>(R.id.empty_log).visibility = if (fix == null) View.VISIBLE else View.GONE
+    }
+
+    private fun timestamp(fix: LocationFix): String =
+        DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date(fix.timeMillis))
+
+    private fun provider(fix: LocationFix) =
+        getString(if (fix.source == LocationSource.GPS) R.string.source_gps else R.string.source_network)
+
+    private fun mock(fix: LocationFix) = if (fix.isMock) getString(R.string.mock_suffix) else ""
+
+    private fun source(fix: LocationFix) = getString(R.string.fix_info, provider(fix), fix.accuracyMeters, mock(fix))
+    private fun position(fix: LocationFix) = getString(R.string.position, fix.latitude, fix.longitude)
+    private fun title(fix: LocationFix) = getString(R.string.log_title, timestamp(fix), source(fix))
+
+    private fun speed(fix: LocationFix?) =
+        fix?.speedMetersPerSecond?.let { getString(R.string.speed_value, it * 3.6) } ?: getString(R.string.not_available)
+
+    private fun heading(fix: LocationFix?) =
+        fix?.bearingDegrees?.let { getString(R.string.heading_value, it) } ?: getString(R.string.not_available)
+
+    private fun altitude(fix: LocationFix?) =
+        fix?.altitudeMeters?.let { getString(R.string.altitude_value, it) } ?: getString(R.string.not_available)
+
     private fun formatFix(fix: LocationFix): String = getString(
-        R.string.point_summary,
-        DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date(fix.timeMillis)),
-        getString(if (fix.source == LocationSource.GPS) R.string.source_gps else R.string.source_network),
-        fix.accuracyMeters,
-        fix.latitude,
-        fix.longitude,
-        fix.speedMetersPerSecond?.let { getString(R.string.speed_value, it * 3.6) } ?: getString(R.string.not_available),
-        fix.bearingDegrees?.let { getString(R.string.heading_value, it) } ?: getString(R.string.not_available),
-        fix.altitudeMeters?.let { getString(R.string.altitude_value, it) } ?: getString(R.string.not_available),
-        if (fix.isMock) getString(R.string.mock_suffix) else "",
+        R.string.point_summary, timestamp(fix), provider(fix), fix.accuracyMeters,
+        fix.latitude, fix.longitude, speed(fix), heading(fix), altitude(fix), mock(fix),
     )
 
     private fun updateToggleLabel() {
+        val icon = if (flipper.displayedChild == 0) R.drawable.ic_map_view else R.drawable.ic_journal
+        toggleButton.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
         toggleButton.setText(if (flipper.displayedChild == 0) R.string.show_map else R.string.show_log)
     }
 
     private fun updateNotificationNotice() {
         val denied = Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        findViewById<TextView>(R.id.notification_notice).visibility = if (denied) View.VISIBLE else View.GONE
+        dashboard.findViewById<TextView>(R.id.notification_notice).visibility = if (denied) View.VISIBLE else View.GONE
     }
 
     override fun onStart() {
@@ -240,11 +278,7 @@ class MainActivity : Activity() {
         override fun getItemId(position: Int) = position.toLong()
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val view = convertView as? TextView ?: TextView(this@MainActivity).apply {
-                textSize = 14f
-                val padding = (10 * resources.displayMetrics.density).toInt()
-                setPadding(padding, padding, padding, padding)
-            }
+            val view = convertView ?: layoutInflater.inflate(R.layout.point, parent, false)
             val point = getItem(position)
             val fix = point.fix
             val uncertainty = getString(
@@ -256,7 +290,11 @@ class MainActivity : Activity() {
                 fix.verticalAccuracyMeters?.let { getString(R.string.vertical_accuracy_value, it) }
                     ?: getString(R.string.not_available),
             )
-            view.text = getString(R.string.point_log, formatFix(fix), point.sessionId.take(8), uncertainty)
+            view.findViewById<TextView>(R.id.point_title).text = title(fix)
+            view.findViewById<TextView>(R.id.point_body).text =
+                getString(R.string.log_body, this@MainActivity.position(fix), speed(fix), heading(fix), altitude(fix))
+            view.findViewById<TextView>(R.id.point_quality).text =
+                getString(R.string.session_quality, point.sessionId.take(8), uncertainty)
             return view
         }
     }

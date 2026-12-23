@@ -75,8 +75,8 @@ BIOS virtualization and the Windows feature may need enabling, followed by a reb
 
 This exercises the app UI and Android lifecycle with simulated locations. It does
 not establish real satellite accuracy, cellular coverage, battery endurance or
-manufacturer-specific screen-off reliability. This emulator procedure is guidance;
-no emulator/device run has been performed in this workspace yet.
+manufacturer-specific screen-off reliability. See [Windows validation](#windows-validation)
+for the emulator checks performed.
 
 Official references: [create virtual devices](https://developer.android.com/studio/run/managing-avds),
 [install an APK by dragging it](https://developer.android.com/studio/run/emulator-install-add-files),
@@ -113,7 +113,57 @@ Use simulated locations only for deterministic transitions, mark them as mock,
 and do not confuse a simulated route with proof of physical accuracy. A GPS cold
 start can exceed 30 seconds, and network positioning may be absent on some devices.
 
-## Validation record — 2026-12-23
+## Dashboard validation — 2026-12-23
+
+After the UI refresh, the Windows working tree (Gradle 8.13 / AGP 8.13.2)
+passed all 34 tests and assembled the debug APK. Lint reported zero errors
+and the same three version warnings. The added activity test checks zero
+speed, absent heading, fix time and the stopped action. On the API 37 Medium
+Phone emulator the empty dashboard rendered in portrait and the map/log
+toggle worked in landscape with Start tracking visible. The earlier simulated
+drive below predates this UI change. No physical phone was detected.
+
+## Windows validation
+
+On 2026-12-23, Windows 11 PowerShell used OpenJDK 17.0.2 for both Gradle
+launcher and daemon, Kotlin plugin 2.1.10 and SDK platform 35. Build tools
+34.0.0 were installed. Both builds produced debug APKs.
+
+| Source | Gradle / Android Gradle Plugin | Tests | Lint |
+| --- | --- | --- | --- |
+| Temporary archive of committed `ec01f42` | 8.9 / 8.7.3 | 33 passed | No findings |
+| Working tree with existing version edits | 8.13 / 8.13.2 | 33 passed | 0 errors, 3 warnings |
+
+Neither run skipped tests. The working tree warnings concerned target SDK,
+compile SDK and Robolectric versions. The first attempts failed to launch
+test workers when Java interpreted part of a quoted PATH entry as a class.
+Both passed with the [PowerShell workaround](handoff.md#windows-transition-and-toolchain)
+using a fresh JVM. Android Studio sync was not checked.
+
+A WSL relay occupied the default adb port (5037). To use a native Windows
+server on a free port without changing the existing listener:
+
+```powershell
+$adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
+$env:ANDROID_ADB_SERVER_PORT = '5041'
+& $adb -P 5041 start-server
+& $adb -P 5041 devices
+# Replace SERIAL with the intended emulator from the list.
+android run --device=SERIAL --apks=app/build/outputs/apk/debug/app-debug.apk
+```
+
+The working-tree APK ran on a temporary API 37 x86_64 Google Play emulator
+using the installed image. Start, precise location while in use, notifications
+and simulated GPS worked. After Home and rotation, Android reported asleep
+before and after ten simulated GPS inputs spaced six seconds apart. The count
+rose from 10 before the transition to 23 on reopening in landscape. This count
+includes transition time and does not establish gap-free recording. In portrait,
+in-app Stop held the count at 24. Restart and notification Stop worked.
+Clear log required confirmation and reduced 25 simulated points to zero.
+The API 35 emulator walkthrough, actual phone behaviour and real provider
+loss/recovery remain unverified. Fallback and recovery have automated coverage.
+
+## Historical Linux/WSL validation — 2026-12-23
 
 Verified on Linux/WSL with Temurin JDK 17.0.21.1, SDK platform 35, build tools
 34.0.0 and Gradle 8.9:
