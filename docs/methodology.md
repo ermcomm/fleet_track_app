@@ -13,6 +13,7 @@
    field getters or implementation-shaped assertions.
 5. Run `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`. Fix
    failures, inspect lint, and rerun relevant checks after corrections.
+   In Windows PowerShell use `.\gradlew.bat` for the same tasks.
 6. Test the affected behaviours on physical fleet phones when claiming operational
    readiness. Record handset, OS, settings, duration and observed gaps.
 7. Update documentation in the same change and report the checks actually run,
@@ -44,6 +45,7 @@
 | Endpoint, protocol, units, authentication or queue semantics | `docs/gpswox.md` |
 | Workflow or contribution rules | `docs/methodology.md`, `AGENTS.md` |
 | Significant decision or remaining milestone | `docs/decisions.md` |
+| Agent onboarding, development environment or handoff status | `docs/handoff.md` |
 
 Keep one authoritative location for configurable values (`TrackingConfig`) and
 keep its documented table synchronized. Review source links when Android or

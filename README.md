@@ -13,12 +13,22 @@ Requirements: JDK 17, Android SDK platform 35, and Android SDK build tools 34.0.
 The checked-in wrapper uses Gradle 8.9 with Android Gradle Plugin 8.7.3 and
 Kotlin 2.1.10. Android Studio can install the required SDK components.
 
+For a Windows clone and Android Studio agent setup, start with the
+[agent handoff and toolchain checklist](docs/handoff.md). Select **JDK 17 for
+Gradle**, even if the IDE itself runs on a newer bundled JBR.
+
 Set `JAVA_HOME` to JDK 17 and `ANDROID_HOME` to your SDK directory, or configure
 the SDK in Android Studio / an untracked `local.properties` file (`sdk.dir=...`).
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+In Windows PowerShell, use:
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
 Requires Android 6.0 (API 23) or newer. Real location and screen-off testing
@@ -85,6 +95,7 @@ upload queue. Uninstalling/clearing app data also deletes it.
 ## Repository documentation
 
 - [Agent instructions](AGENTS.md)
+- [Android Studio agent handoff and Windows setup](docs/handoff.md)
 - [Architecture, functioning and data model](docs/architecture.md)
 - [Development methodology](docs/methodology.md)
 - [Automated checks and device test procedure](docs/testing.md)

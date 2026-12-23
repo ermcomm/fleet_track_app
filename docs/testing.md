@@ -8,6 +8,13 @@ With JDK 17 and Android SDK 35 installed:
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
+For the Windows checkout, configure a Windows JDK 17 and SDK as described in
+[the handoff](handoff.md), then run in PowerShell:
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
+
 Expected artifacts:
 
 - APK: `app/build/outputs/apk/debug/app-debug.apk`
@@ -25,20 +32,20 @@ these are substantially larger than the app APK. Later runs use the local cache.
 ## Test interactively on a PC
 
 Use the Android Emulator supplied with [Android Studio](https://developer.android.com/studio).
-For this WSL2 workspace, the recommended setup is Android Studio and the emulator
-installed on the Windows host. You can keep building in WSL and install the APK
-on that emulator; opening the project in Windows Android Studio is not required
-to test the existing APK.
+The agreed development workflow is a native Windows clone with Android Studio
+and the emulator on Windows; see [the handoff](handoff.md). A previous APK built
+in WSL can also be installed directly on that emulator without opening the project.
 
 1. Install Android Studio for Windows and its Android Emulator component.
 2. From the welcome screen, select **More Actions > Virtual Device Manager**.
    If a project is open, use **View > Tool Windows > Device Manager**.
 3. Create a Pixel phone with an **Android 15 / API 35, Google APIs, x86_64** image
    for an Intel/AMD PC. Download the image if requested, finish and launch it.
-4. Find `app/build/outputs/apk/debug/app-debug.apk`. From a WSL terminal in the
-   repository root, `explorer.exe .` opens the folder in Windows File Explorer.
-   Copy the APK to a Windows folder if needed, then drag it onto the emulator's
-   screen to install. Open **Fleet Track** from its app drawer.
+4. Build the APK or use Android Studio's **Run** action. The APK is generated at
+   `app/build/outputs/apk/debug/app-debug.apk`; it is not included in a fresh clone.
+   You can drag it from File Explorer onto the emulator to install, then open
+   **Fleet Track** from the app drawer. If accessing the earlier WSL build,
+   `explorer.exe .` from its repository root opens that folder in File Explorer.
 5. Press **Start**, grant precise location while using the app, and allow
    notifications. Enable location in the emulated Android settings if needed.
 6. Open the emulator's **Extended controls** (three dots) and select **Location**.

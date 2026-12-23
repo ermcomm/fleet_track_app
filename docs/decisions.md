@@ -34,3 +34,14 @@
    deployment/signing needs before distribution.
 
 Validation results belong in [testing.md](testing.md); update this list as work lands.
+
+## 2026-12-23 — Windows Android Studio handoff
+
+- The owner will clone the committed repository into Windows and continue with an
+  agent in Android Studio. No Windows copy or WSL directory move was performed.
+- Preserve the pinned build baseline and select JDK 17 for Gradle independently
+  of Studio's bundled runtime. Validate the Windows environment before upgrading
+  build tools or changing application architecture.
+- Capture onboarding context and the first-session checklist in [handoff.md](handoff.md).
+  Windows build and interactive emulator validation are the next setup checks;
+  physical-phone acceptance and GPSWOX integration remain outstanding.

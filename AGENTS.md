@@ -9,6 +9,7 @@ is planned, not implemented. Keep that distinction clear in code, UI and docs.
 
 ## Before changing code
 
+- Read `docs/handoff.md` when joining the project or changing development environments.
 - Read `README.md`, `docs/architecture.md`, `docs/methodology.md` and the relevant
   parts of `docs/testing.md`. Read `docs/gpswox.md` before working on transport.
 - Check `git status` and preserve unrelated user changes.
@@ -18,6 +19,9 @@ is planned, not implemented. Keep that distinction clear in code, UI and docs.
 ## Implementation rules
 
 - Write new application code and Gradle configuration in Kotlin.
+- On Windows use `gradlew.bat`, a Windows JDK 17 and the Windows Android SDK.
+  The Android Studio runtime is separate from Gradle's JDK. Resolve environment
+  problems against the pinned baseline before changing dependency/build versions.
 - Tracking belongs to the foreground service, never to the activity lifecycle.
 - Start requires a driver's action and precise location permission. Stop must
   remove subscriptions and the foreground notification. Never add covert or
@@ -33,7 +37,8 @@ is planned, not implemented. Keep that distinction clear in code, UI and docs.
 ## Validation and documentation
 
 - For tracking changes, add behaviour-focused tests and run
-  `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+  `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`, or
+  `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` in Windows PowerShell.
 - Device-only claims require device evidence. JVM/Robolectric tests cannot
   prove GNSS accuracy, battery endurance or screen-off behaviour on real phones.
 - Update the relevant docs in the same change whenever behaviour, configuration,
