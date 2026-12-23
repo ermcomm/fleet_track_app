@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'fleet_track_app'
-include ':app'
+rootProject.name = "fleet_track_app"
+include(":app")

@@ -1,0 +1,36 @@
+# Decisions and remaining work
+
+## 2026-12-23 — Kotlin tracking prototype
+
+- Rewrite Java application code and Groovy Gradle scripts in Kotlin. Keep the
+  existing Android API 23 minimum, SDK 35 target and Gradle/AGP baseline.
+- Use a driver-started location foreground service with explicit Stop. Tracking
+  does not depend on the activity/map remaining visible.
+- Use explicit GPS-first selection with network fallback. Initial thresholds are
+  tuning values for device testing, not guarantees of road-level accuracy.
+- Record provider speed, course and ellipsoid altitude when present; retain
+  uncertainty, original fix time, source, session ID and mock status.
+- Use a private bounded SQLite test history; show the newest 100 of 1,000 points.
+  No location upload or GPSWOX payload is invented for this iteration.
+- Disable backup of test history, with explicit Android 12+ cloud and device
+  transfer exclusions. Keep location measurements out of diagnostic console logs.
+- Keep the existing map during the rewrite; plan replacement because osmdroid is
+  archived. Map rendering is separate from recording.
+- Use `START_NOT_STICKY` for this first manual-start prototype. A screen-off
+  foreground session is supported by design; process-death/reboot recovery is
+  not yet implemented. Evaluate supervised recovery before fleet deployment.
+
+## Remaining milestones
+
+1. Complete the physical-phone test matrix, including an extended locked-screen
+   drive, provider loss/recovery, stationary drift and battery consumption.
+2. Tune cadence, GPS quality threshold and fallback timing from those results;
+   consider motion-aware sampling and jump/plausibility filtering.
+3. Confirm the target GPSWOX ingestion contract and device provisioning.
+4. Implement a durable acknowledged outbox and transport with offline/retry tests.
+5. Add appropriate recovery for OS process termination and operational visibility
+   of tracking gaps, while retaining driver control.
+6. Replace archived map dependency; review target SDK/store requirements and
+   deployment/signing needs before distribution.
+
+Validation results belong in [testing.md](testing.md); update this list as work lands.

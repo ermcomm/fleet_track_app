@@ -1,0 +1,268 @@
+package com.ermcomm.fleettrack
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
+import android.widget.Button
+import android.widget.ListView
+import android.widget.TextView
+import android.widget.ViewFlipper
+import com.ermcomm.fleettrack.data.TrackLogDatabase
+import com.ermcomm.fleettrack.data.TrackingSnapshot
+import com.ermcomm.fleettrack.tracking.LocationFix
+import com.ermcomm.fleettrack.tracking.LocationSource
+import com.ermcomm.fleettrack.tracking.RecordedPoint
+import com.ermcomm.fleettrack.tracking.TrackingService
+import org.osmdroid.config.Configuration
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
+import java.io.File
+import java.text.DateFormat
+import java.util.Date
+
+class MainActivity : Activity() {
+    private val repository get() = (application as FleetTrackApplication).repository
+    private lateinit var map: MapView
+    private lateinit var status: TextView
+    private lateinit var details: TextView
+    private lateinit var startButton: Button
+    private lateinit var stopButton: Button
+    private lateinit var clearButton: Button
+    private lateinit var flipper: ViewFlipper
+    private lateinit var toggleButton: Button
+    private val logAdapter = LocationLogAdapter()
+    private var mappedPoint: RecordedPoint? = null
+    private var resumed = false
+    private var pendingStart = false
+    private var permissionRequestInFlight = false
+    private val observer: (TrackingSnapshot) -> Unit = { render(it) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Configuration.getInstance().userAgentValue = packageName
+        Configuration.getInstance().osmdroidTileCache = File(cacheDir, "map-tiles")
+        setContentView(R.layout.activity_main)
+        status = findViewById(R.id.status)
+        details = findViewById(R.id.location_details)
+        startButton = findViewById(R.id.start_tracking)
+        stopButton = findViewById(R.id.stop_tracking)
+        clearButton = findViewById(R.id.clear_log)
+        flipper = findViewById(R.id.content_flipper)
+        toggleButton = findViewById(R.id.toggle_view)
+        map = findViewById(R.id.map)
+        map.setMultiTouchControls(true)
+        map.controller.setZoom(2.0)
+        map.controller.setCenter(GeoPoint(0.0, 0.0))
+        findViewById<ListView>(R.id.location_log).adapter = logAdapter
+        pendingStart = savedInstanceState?.getBoolean("pending_start") ?: false
+        permissionRequestInFlight = savedInstanceState?.getBoolean("permission_request") ?: false
+        flipper.displayedChild = savedInstanceState?.getInt("displayed_child") ?: 0
+        updateToggleLabel()
+
+        startButton.setOnClickListener {
+            pendingStart = true
+            continueStartFlow()
+        }
+        stopButton.setOnClickListener {
+            pendingStart = false
+            startService(Intent(this, TrackingService::class.java).setAction(TrackingService.ACTION_STOP))
+        }
+        clearButton.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.clear_log_title)
+                .setMessage(R.string.clear_log_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.clear_log) { _, _ -> repository.clear() }
+                .show()
+        }
+        toggleButton.setOnClickListener {
+            flipper.displayedChild = 1 - flipper.displayedChild
+            updateToggleLabel()
+        }
+    }
+
+    private fun continueStartFlow() {
+        if (!pendingStart || !resumed || permissionRequestInFlight) return
+        if (repository.snapshot.isTracking || !repository.snapshot.logReady) {
+            pendingStart = false
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            permissionRequestInFlight = true
+            requestPermissions(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                LOCATION_PERMISSION_REQUEST,
+            )
+            return
+        }
+        val preferences = getSharedPreferences("permission_prompts", MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !preferences.getBoolean("notifications_requested", false)
+        ) {
+            preferences.edit().putBoolean("notifications_requested", true).apply()
+            permissionRequestInFlight = true
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATION_PERMISSION_REQUEST)
+            return
+        }
+        pendingStart = false
+        try {
+            val intent = Intent(this, TrackingService::class.java).setAction(TrackingService.ACTION_START)
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+        } catch (_: SecurityException) {
+            repository.setTracking(false, R.string.start_failed)
+        } catch (_: IllegalStateException) {
+            repository.setTracking(false, R.string.start_failed)
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != LOCATION_PERMISSION_REQUEST && requestCode != NOTIFICATION_PERMISSION_REQUEST) return
+        permissionRequestInFlight = false
+        if (requestCode == LOCATION_PERMISSION_REQUEST &&
+            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingStart = false
+            repository.setTracking(false, R.string.precise_permission_required)
+        }
+        updateNotificationNotice()
+        continueStartFlow()
+    }
+
+    private fun render(snapshot: TrackingSnapshot) {
+        startButton.isEnabled = !snapshot.isTracking && snapshot.logReady
+        stopButton.isEnabled = snapshot.isTracking
+        clearButton.isEnabled = !snapshot.isTracking && snapshot.logReady && snapshot.storedCount > 0
+        status.setText(snapshot.statusResource)
+        findViewById<TextView>(R.id.log_count).text = getString(
+            R.string.log_count, snapshot.storedCount, TrackLogDatabase.RETENTION_LIMIT, snapshot.points.size,
+        )
+        logAdapter.submit(snapshot.points)
+        val latest = snapshot.points.firstOrNull()
+        details.text = if (latest == null) getString(R.string.no_locations) else
+            getString(R.string.last_recorded, formatFix(latest.fix))
+        if (latest != mappedPoint) {
+            mappedPoint = latest
+            map.overlays.clear()
+            latest?.let {
+                val point = GeoPoint(it.fix.latitude, it.fix.longitude)
+                map.overlays.add(Marker(map).apply {
+                    position = point
+                    title = getString(R.string.last_recorded, formatFix(it.fix))
+                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                })
+                map.controller.setZoom(16.0)
+                map.controller.setCenter(point)
+            }
+            map.invalidate()
+        }
+    }
+
+    private fun formatFix(fix: LocationFix): String = getString(
+        R.string.point_summary,
+        DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM).format(Date(fix.timeMillis)),
+        getString(if (fix.source == LocationSource.GPS) R.string.source_gps else R.string.source_network),
+        fix.accuracyMeters,
+        fix.latitude,
+        fix.longitude,
+        fix.speedMetersPerSecond?.let { getString(R.string.speed_value, it * 3.6) } ?: getString(R.string.not_available),
+        fix.bearingDegrees?.let { getString(R.string.heading_value, it) } ?: getString(R.string.not_available),
+        fix.altitudeMeters?.let { getString(R.string.altitude_value, it) } ?: getString(R.string.not_available),
+        if (fix.isMock) getString(R.string.mock_suffix) else "",
+    )
+
+    private fun updateToggleLabel() {
+        toggleButton.setText(if (flipper.displayedChild == 0) R.string.show_map else R.string.show_log)
+    }
+
+    private fun updateNotificationNotice() {
+        val denied = Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        findViewById<TextView>(R.id.notification_notice).visibility = if (denied) View.VISIBLE else View.GONE
+    }
+
+    override fun onStart() {
+        super.onStart()
+        repository.observe(observer)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+        map.onResume()
+        updateNotificationNotice()
+        continueStartFlow()
+    }
+
+    override fun onPause() {
+        resumed = false
+        map.onPause()
+        super.onPause()
+    }
+
+    override fun onStop() {
+        repository.removeObserver(observer)
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        map.onDetach()
+        super.onDestroy()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("pending_start", pendingStart)
+        outState.putBoolean("permission_request", permissionRequestInFlight)
+        outState.putInt("displayed_child", flipper.displayedChild)
+        super.onSaveInstanceState(outState)
+    }
+
+    private inner class LocationLogAdapter : BaseAdapter() {
+        private var points: List<RecordedPoint> = emptyList()
+
+        fun submit(value: List<RecordedPoint>) {
+            if (value == points) return
+            points = value
+            notifyDataSetChanged()
+        }
+
+        override fun getCount() = points.size
+        override fun getItem(position: Int) = points[position]
+        override fun getItemId(position: Int) = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val view = convertView as? TextView ?: TextView(this@MainActivity).apply {
+                textSize = 14f
+                val padding = (10 * resources.displayMetrics.density).toInt()
+                setPadding(padding, padding, padding, padding)
+            }
+            val point = getItem(position)
+            val fix = point.fix
+            val uncertainty = getString(
+                R.string.quality_details,
+                fix.speedAccuracyMetersPerSecond?.let { getString(R.string.speed_accuracy_value, it) }
+                    ?: getString(R.string.not_available),
+                fix.bearingAccuracyDegrees?.let { getString(R.string.bearing_accuracy_value, it) }
+                    ?: getString(R.string.not_available),
+                fix.verticalAccuracyMeters?.let { getString(R.string.vertical_accuracy_value, it) }
+                    ?: getString(R.string.not_available),
+            )
+            view.text = getString(R.string.point_log, formatFix(fix), point.sessionId.take(8), uncertainty)
+            return view
+        }
+    }
+
+    companion object {
+        private const val LOCATION_PERMISSION_REQUEST = 1
+        private const val NOTIFICATION_PERMISSION_REQUEST = 2
+    }
+}
