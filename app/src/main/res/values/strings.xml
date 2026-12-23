@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Fleet Track</string>
+    <string name="get_location">Get current location</string>
+    <string name="initial_status">Press the button to get your current location.</string>
+    <string name="locating">Getting your location…</string>
+    <string name="location_found">Location captured.</string>
+    <string name="permission_denied">Location permission is needed. Enable it in app settings if you denied it permanently.</string>
+    <string name="location_disabled">Turn on location services and try again.</string>
+    <string name="location_unavailable">Could not get a location. Check location services and try again.</string>
+    <string name="location_cancelled">Location request cancelled. Press the button to try again.</string>
+    <string name="location_details">Latitude: %1$.6f\nLongitude: %2$.6f\nTime: %3$s</string>
+    <string name="map_attribution">© OpenStreetMap contributors — https://www.openstreetmap.org/copyright</string>
+</resources>
