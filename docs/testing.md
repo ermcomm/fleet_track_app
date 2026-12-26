@@ -1,5 +1,19 @@
 # Testing and validation
 
+## OsmAnd upload validation — 2026-12-26
+
+Windows JDK 17, Gradle 8.13, AGP 8.13.2. The combined debug test, lint and
+assembly command with the handoff PATH workaround and `--no-daemon --continue`
+passed 42 tests with zero skips. Lint reported zero errors and three existing
+version warnings. The debug APK was built.
+
+Seven additional tests cover form encoding and units, endpoint and response
+checks, v1 migration, retention and destination isolation, Stop and resume,
+timed retry ordering, and one-shot delivery with automatic uploads off.
+These use simulated delivery results. No real server, mobile network, physical
+phone or emulator verification of the new upload UI was performed. Follow the
+[one-point and offline test](gpswox.md#first-test) before fleet use.
+
 ## Automated checks
 
 With JDK 17 and Android SDK 35 installed:
@@ -112,6 +126,16 @@ saver/optimization settings, charging state, test start/end and observed point g
 Use simulated locations only for deterministic transitions, mark them as mock,
 and do not confuse a simulated route with proof of physical accuracy. A GPS cold
 start can exceed 30 seconds, and network positioning may be absent on some devices.
+
+## This Device — 2026-12-25
+
+Windows PowerShell with JDK 17 passed 35 tests and built the debug APK.
+Lint reported zero errors and the same three version warnings. Robolectric
+covered reloading the suggested ID, saving an edited ID, rejecting short
+IMEIs, retaining leading zeros, clearing the IMEI and leaving sync empty
+after a local fix. The new panel has no emulator or physical phone verification.
+On a phone, check masking, reopen after restart and confirm that Clear log
+preserves device settings. No registration or upload was attempted.
 
 ## Dashboard validation — 2026-12-23
 

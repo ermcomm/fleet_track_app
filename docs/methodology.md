@@ -30,8 +30,9 @@
   source-selection semantics.
 - Prefer immutable measurement records and nullable absent values. Preserve
   units at the collection boundary; perform UI/protocol conversions explicitly.
-- Single-writer SQLite stores the bounded test log off the main thread. A future
-  reliable uploader needs a separate acknowledged queue and retention policy.
+- Single-writer SQLite stores the bounded log and independent delivery queue.
+  Use simulated transports in tests. Verify live acceptance on a dedicated
+  test object before relying on the server response.
 - Use an ongoing notification and visible Start/Stop controls. No automatic boot
   start or location upload should appear as an incidental implementation change.
 

@@ -18,7 +18,7 @@ Decisions already made with the owner:
   and return to GPS when it recovers. Keep source and accuracy visible.
 - Capture speed, heading and altitude when supplied by the provider. Heading is
   direction of travel; altitude is WGS84 ellipsoid height. Missing values stay null.
-- Current milestone: on-device logging for testing. GPSWOX transmission is deferred.
+- Current milestone: opt-in OsmAnd upload testing. Live GPSWOX acceptance is unverified.
 - Maintain agent and repository documentation, including methodology and functioning,
   alongside implementation changes. Explain Android-specific concepts clearly.
 
@@ -32,7 +32,7 @@ Do not assume the IDE automatically loads repository instructions.
 4. [methodology.md](methodology.md) — workflow and documentation responsibilities.
 5. [testing.md](testing.md) — commands, recorded results, emulator and device procedures.
 6. [decisions.md](decisions.md) — choices already made and remaining milestones.
-7. [gpswox.md](gpswox.md) — future transport requirements and unanswered questions.
+7. [gpswox.md](gpswox.md) — HTTPS setup, delivery behaviour and open questions.
 
 ## Current implementation and evidence
 
@@ -73,9 +73,9 @@ Important limits:
   values, original fix times, monotonic timing and the mock-location flag.
 - osmdroid 6.1.20 is archived. Its replacement is planned before production;
   the map is separate from recording.
-- No GPSWOX endpoint, device credentials, protocol encoder or upload worker exists.
-  Confirm the instance's ingestion protocol, port, identity and acknowledgement
-  semantics before implementing transport. Do not invent a JSON API endpoint.
+- The self-hosted OsmAnd listener is enabled on 6055. Confirm its public TLS
+  endpoint and the provisional HTTP acknowledgement on the registered test
+  object. Follow [the one-point procedure](gpswox.md) before automatic upload.
 
 ## Windows transition and toolchain
 
@@ -156,8 +156,7 @@ Do not commit machine-specific SDK/JDK paths or generated IDE/build files.
 5. Record new results in `testing.md`. Preserve the previous WSL record and clearly
    separate Windows build, emulator simulation and real-device verification.
 6. Recommend the next concrete task from `decisions.md`; the immediate priority is
-   testing and correcting the current prototype. GPSWOX transport and broader
-   architecture changes are later milestones, not automatic additions to this handoff.
+   validating the prototype on a phone and confirming server-side history.
 
 Keep this handoff updated when the build baseline, active workflow, validation
 status or immediate milestone changes. The current source takes precedence over

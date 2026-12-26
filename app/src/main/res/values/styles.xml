@@ -1,21 +1,21 @@
 <resources>
     <style name="FleetTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#F1F5F6</item>
+        <item name="android:windowBackground">@color/canvas</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:statusBarColor">#F1F5F6</item>
-        <item name="android:colorAccent">#00776B</item>
+        <item name="android:statusBarColor">@color/canvas</item>
+        <item name="android:colorAccent">@color/orange</item>
     </style>
     <style name="Title">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">#102F39</item>
+        <item name="android:textColor">#28232A</item>
         <item name="android:textSize">20sp</item>
         <item name="android:textStyle">bold</item>
     </style>
     <style name="Caption">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:textColor">#506773</item>
+        <item name="android:textColor">#685D59</item>
         <item name="android:textSize">13sp</item>
     </style>
     <style name="Action" parent="@android:style/Widget.Material.Button.Borderless">
@@ -23,7 +23,7 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:minHeight">48dp</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">#00695F</item>
+        <item name="android:textColor">@color/orange_ink</item>
         <item name="android:drawablePadding">8dp</item>
         <item name="android:paddingStart">14dp</item>
         <item name="android:paddingEnd">14dp</item>

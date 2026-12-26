@@ -14,6 +14,7 @@ import android.widget.Button
 import android.widget.ListView
 import android.widget.TextView
 import android.widget.ViewFlipper
+import com.ermcomm.fleettrack.data.DeliveryResult
 import com.ermcomm.fleettrack.data.TrackLogDatabase
 import com.ermcomm.fleettrack.data.TrackingSnapshot
 import com.ermcomm.fleettrack.tracking.LocationFix
@@ -33,6 +34,7 @@ class MainActivity : Activity() {
     private lateinit var map: MapView
     private lateinit var status: TextView
     private lateinit var dashboard: View
+    private lateinit var deviceDetails: DeviceDetails
     private lateinit var details: TextView
     private lateinit var startButton: Button
     private lateinit var stopButton: Button
@@ -58,6 +60,7 @@ class MainActivity : Activity() {
         val log = findViewById<ListView>(R.id.location_log)
         dashboard = layoutInflater.inflate(R.layout.dashboard, log, false)
         dashboard.findViewById<View>(R.id.fix_card).clipToOutline = true
+        deviceDetails = DeviceDetails(this, dashboard, repository)
         log.addHeaderView(dashboard, null, false)
         log.adapter = logAdapter
         clearButton = dashboard.findViewById(R.id.clear_log)
@@ -86,6 +89,27 @@ class MainActivity : Activity() {
                 .setMessage(R.string.clear_log_message)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.clear_log) { _, _ -> repository.clear() }
+                .show()
+        }
+        dashboard.findViewById<Button>(R.id.send_test).setOnClickListener {
+            val state = repository.snapshot
+            val target = state.settings.target ?: return@setOnClickListener
+            val point = if (state.queue.pending > 0) null else state.points.firstOrNull() ?: return@setOnClickListener
+            AlertDialog.Builder(this)
+                .setTitle(if (point == null) R.string.retry_one else R.string.send_test)
+                .setMessage(getString(R.string.confirm_once, target.endpoint) +
+                    (point?.let { "\n\n" + formatFix(it.fix) } ?: ""))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.send) { _, _ ->
+                    if (repository.snapshot.settings.target == target) repository.sendOnce(point)
+                }.show()
+        }
+        dashboard.findViewById<Button>(R.id.discard_uploads).setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.discard_uploads)
+                .setMessage(R.string.discard_warning)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.discard_uploads) { _, _ -> repository.clearDeliveryData() }
                 .show()
         }
         toggleButton.setOnClickListener {
@@ -144,12 +168,14 @@ class MainActivity : Activity() {
     }
 
     private fun render(snapshot: TrackingSnapshot) {
-        startButton.isEnabled = !snapshot.isTracking && snapshot.logReady
+        val idle = !snapshot.isTracking && snapshot.logReady && !snapshot.sending && !snapshot.configuring
+        renderDelivery(snapshot, idle)
+        startButton.isEnabled = idle
         startButton.visibility = if (snapshot.isTracking) View.GONE else View.VISIBLE
         stopButton.visibility = if (snapshot.isTracking) View.VISIBLE else View.GONE
         startButton.alpha = if (startButton.isEnabled) 1f else 0.55f
         stopButton.isEnabled = snapshot.isTracking
-        clearButton.isEnabled = !snapshot.isTracking && snapshot.logReady && snapshot.storedCount > 0
+        clearButton.isEnabled = idle && snapshot.storedCount > 0
         clearButton.visibility = if (clearButton.isEnabled) View.VISIBLE else View.GONE
         status.setText(snapshot.statusResource)
         dashboard.findViewById<TextView>(R.id.log_count).text = getString(
@@ -175,6 +201,45 @@ class MainActivity : Activity() {
             }
             map.invalidate()
         }
+    }
+
+    private fun renderDelivery(state: TrackingSnapshot, idle: Boolean) {
+        deviceDetails.render(state)
+        val queue = state.queue
+        val enabled = state.settings.enabled
+        findViewById<TextView>(R.id.upload_notice).setText(
+            if (enabled) R.string.upload_enabled else R.string.local_test_notice,
+        )
+        dashboard.findViewById<TextView>(R.id.sync_status).setText(
+            if (enabled) R.string.upload_enabled else R.string.sync_status,
+        )
+        val message = if (state.sending) R.string.sending else when (state.result) {
+            DeliveryResult.ACCEPTED -> R.string.accepted
+            DeliveryResult.TLS -> R.string.tls_error
+            DeliveryResult.NETWORK -> R.string.network_error
+            DeliveryResult.TIMEOUT -> R.string.timeout_error
+            DeliveryResult.REJECTED -> R.string.reject_error
+            DeliveryResult.UNEXPECTED -> R.string.unexpected_error
+            DeliveryResult.STORAGE -> R.string.receipt_error
+            null -> null
+        }
+        dashboard.findViewById<TextView>(R.id.sync_history).text = buildString {
+            if (message != null) appendLine(getString(message))
+            if (state.settings.target != null || queue.otherPending > 0) {
+                appendLine(getString(R.string.pending_count, queue.pending, queue.otherPending))
+            }
+            val last = queue.last
+            if (last?.acceptedAt == null) append(getString(R.string.sync_history))
+            else append(getString(R.string.receipt,
+                DateFormat.getDateTimeInstance().format(Date(last.acceptedAt)), formatFix(last.point.fix)))
+        }
+        dashboard.findViewById<Button>(R.id.send_test).apply {
+            val canSend = state.settings.target != null && (queue.pending > 0 || state.points.isNotEmpty())
+            visibility = if (idle && canSend) View.VISIBLE else View.GONE
+            setText(if (queue.pending > 0) R.string.retry_one else R.string.send_test)
+        }
+        dashboard.findViewById<Button>(R.id.discard_uploads).visibility =
+            if (idle && (queue.hasReceipts || queue.pending + queue.otherPending > 0)) View.VISIBLE else View.GONE
     }
 
     private fun renderDashboard(fix: LocationFix?) = with(dashboard) {
@@ -253,6 +318,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        deviceDetails.close()
         map.onDetach()
         super.onDestroy()
     }

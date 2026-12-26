@@ -1,10 +1,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="vertical" android:padding="16dp" android:background="@drawable/panel">
     <TextView android:id="@+id/point_title" style="@style/Title"
-        android:textSize="15sp" android:textColor="#00695F" />
+        android:textSize="15sp" android:textColor="@color/orange_ink" />
     <TextView android:id="@+id/point_body" style="@style/Caption"
         android:layout_marginTop="6dp" android:textSize="14sp"
-        android:lineSpacingExtra="3dp" android:textColor="#173640" />
+        android:lineSpacingExtra="3dp" android:textColor="#342E30" />
     <TextView android:id="@+id/point_quality" style="@style/Caption"
         android:layout_marginTop="6dp" />
 </LinearLayout>

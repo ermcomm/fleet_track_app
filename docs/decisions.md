@@ -26,14 +26,29 @@ Keep the existing native views and service. Pin the relevant Start or Stop
 action below both views. Separate current service status from the last saved
 measurement and keep the point history scrollable. Preserve local-only logging.
 
+## 2026-12-25 — Local device setup
+
+Use an editable installation UUID and optional manual IMEI. Ordinary apps
+have [restricted IMEI access on Android 10+](https://developer.android.com/about/versions/10/privacy/changes#non-resettable-device-ids).
+No phone permission is requested. Confirm the instance's tracker protocol,
+accepted identifier and acknowledgement semantics before building sync.
+
+## 2026-12-26 — Opt-in OsmAnd delivery
+
+The owner confirmed a self-hosted server, active OsmAnd listener and test
+object. Use editable HTTPS form POST and explicit opt-in. Keep a separate
+transactional SQLite queue and the last receipt per destination. Preserve
+the existing recording cadence. Test a single approved point first, then
+verify retries over mobile data. No live server acceptance is claimed.
+
 ## Remaining milestones
 
 1. Complete the physical-phone test matrix, including an extended locked-screen
    drive, provider loss/recovery, stationary drift and battery consumption.
 2. Tune cadence, GPS quality threshold and fallback timing from those results;
    consider motion-aware sampling and jump/plausibility filtering.
-3. Confirm the target GPSWOX ingestion contract and device provisioning.
-4. Implement a durable acknowledged outbox and transport with offline/retry tests.
+3. Verify HTTPS access, units, identity, response and storage on the test object.
+4. Set offline capacity, rejection handling and duplicate policies before rollout.
 5. Add appropriate recovery for OS process termination and operational visibility
    of tracking gaps, while retaining driver control.
 6. Replace archived map dependency; review target SDK/store requirements and

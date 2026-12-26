@@ -47,7 +47,7 @@
             android:background="@drawable/finish"
             android:drawableStart="@drawable/ic_end" android:visibility="gone"
             android:text="@string/stop_tracking" />
-        <TextView style="@style/Caption" android:layout_gravity="center_horizontal"
+        <TextView android:id="@+id/upload_notice" style="@style/Caption" android:layout_gravity="center_horizontal"
             android:paddingTop="7dp" android:text="@string/local_test_notice" />
     </LinearLayout>
 </LinearLayout>

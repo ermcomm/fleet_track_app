@@ -1,6 +1,10 @@
 package com.ermcomm.fleettrack
 
 import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.widget.EditText
+import org.robolectric.shadows.ShadowAlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Looper
@@ -35,8 +39,46 @@ class MainActivityTest {
         assertEquals(activity.getString(R.string.speed_value, 0.0), activity.findViewById<TextView>(R.id.speed).text)
         assertEquals(activity.getString(R.string.not_available), activity.findViewById<TextView>(R.id.heading).text)
         assertTrue(activity.findViewById<TextView>(R.id.fix_time).text.isNotBlank())
+        assertEquals(activity.getString(R.string.sync_history), activity.findViewById<TextView>(R.id.sync_history).text)
         assertTrue(activity.findViewById<Button>(R.id.start_tracking).isShown)
         assertFalse(activity.findViewById<Button>(R.id.stop_tracking).isShown)
+        screen.pause().stop().destroy()
+    }
+
+    @Test fun `device setup retains the tracker ID and allows removing a manually entered IMEI`() {
+        val screen = Robolectric.buildActivity(Activity::class.java).setup()
+        val activity = screen.get()
+        fun open(): AlertDialog {
+            val panel = activity.layoutInflater.inflate(R.layout.dashboard, null)
+            DeviceDetails(activity, panel) { it.run() }
+            assertTrue(panel.findViewById<Button>(R.id.device_edit).performClick())
+            return ShadowAlertDialog.getLatestAlertDialog()
+        }
+        val first = open()
+        val suggested = first.findViewById<EditText>(R.id.tracker_id).text.toString()
+        assertTrue(suggested.isNotBlank())
+        first.dismiss()
+        val editor = open()
+        val tracker = editor.findViewById<EditText>(R.id.tracker_id)
+        assertEquals(suggested, tracker.text.toString())
+        tracker.setText("test-tracker")
+        val imei = editor.findViewById<EditText>(R.id.manual_imei)
+        imei.setText("123")
+        editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        assertNotNull(imei.error)
+        assertTrue(editor.isShowing)
+        val sample = "0".repeat(15)
+        imei.setText(sample)
+        editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        val saved = open()
+        assertEquals("test-tracker", saved.findViewById<EditText>(R.id.tracker_id).text.toString())
+        val savedImei = saved.findViewById<EditText>(R.id.manual_imei)
+        assertEquals(sample, savedImei.text.toString())
+        savedImei.setText("")
+        saved.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        val cleared = open()
+        assertTrue(cleared.findViewById<EditText>(R.id.manual_imei).text.isEmpty())
+        cleared.dismiss()
         screen.pause().stop().destroy()
     }
 

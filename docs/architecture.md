@@ -34,7 +34,8 @@ AndroidLocationMapper -> FixSelector -> RecordedPoint ---+
   main thread; its single storage executor serializes SQLite work. An insert
   failure stops the active session instead of claiming locations are saved.
 - `TrackLogDatabase` keeps a rolling private history. Each append and retention
-  prune is a transaction. Schema version 1 has no historical migration yet.
+  prune shares a transaction with any opted-in delivery. Schema v2 adds
+  deliveries and an index without modifying or copying v1 history.
 
 ## GPS-first selection
 
@@ -128,15 +129,28 @@ SQLite uses nullable measurement columns and an auto-increment row ID. Android
 backup is disabled; Android 12+ extraction rules also exclude app storage from
 cloud backup and device transfer. Coordinates are not written to Logcat or console logs.
 
-## Map and future transport
+## Device details
+
+The dashboard's `DeviceDetails` stores an editable tracker UUID suggestion and
+optional manually supplied IMEI in app-private `device_details` preferences.
+One background executor serializes reads and writes across screen recreation.
+The IMEI field checks for 15 digits only. Identifiers are masked in the summary
+and readable in the editor. They are independent of session IDs and log
+retention. No sync timestamp or sent payload is inferred from a local fix.
+
+## Map and optional transport
 
 The original osmdroid 6.1.20 / OpenStreetMap view remains separate from tracking.
 The library is [archived](https://github.com/osmdroid/osmdroid/blob/master/README.md).
 Keep it isolated and replace it before production. Map tile requests can disclose
-the viewed map area to the tile provider; the location log itself is not uploaded.
+the viewed map area to the tile provider. Switching views never initiates a send.
 
-No networking client, GPSWOX endpoint, credentials or delivery queue is implemented.
-See [gpswox.md](gpswox.md) for the transport boundary and unanswered server details.
+The service drives automatic uploads through repository session state. The
+repository owns a single in-flight request and schedules retries on the main
+handler. Storage and HTTPS run on separate serial executors. The device editor
+persists the endpoint and opt-in alongside the Tracker ID. Pending and accepted
+rows in deliveries include the original point, destination, stable insertion ID
+and nullable acknowledgement time. See [delivery details](gpswox.md).
 
 ## Platform references
 

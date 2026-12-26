@@ -96,7 +96,7 @@ class TrackingService : Service() {
             stopTracking(R.string.precise_permission_required)
             return
         }
-        if (!repository.snapshot.logReady) {
+        if (!repository.snapshot.logReady || repository.snapshot.configuring || repository.snapshot.sending) {
             stopTracking(R.string.log_not_ready)
             return
         }
@@ -219,7 +219,9 @@ class TrackingService : Service() {
         return builder
             .setSmallIcon(R.drawable.ic_tracking)
             .setContentTitle(getString(R.string.tracking_notification_title))
-            .setContentText(getString(statusResource))
+            .setContentText(if (repository.snapshot.settings.enabled) {
+                getString(R.string.upload_notification, getString(statusResource))
+            } else getString(statusResource))
             .setContentIntent(openApp)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

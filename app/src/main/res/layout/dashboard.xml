@@ -7,7 +7,7 @@
             android:orientation="vertical" android:paddingStart="18dp" android:paddingEnd="104dp"
             android:paddingTop="18dp" android:paddingBottom="18dp">
             <TextView style="@style/Caption" android:text="@string/latest"
-                android:textColor="#91EBD8" android:letterSpacing="0.12" android:textAllCaps="true" />
+                android:textColor="#FFB878" android:letterSpacing="0.12" android:textAllCaps="true" />
             <TextView android:id="@+id/fix_source" style="@style/Title"
                 android:layout_marginTop="6dp" android:textSize="23sp" android:textColor="#FFFFFF" />
             <TextView android:id="@+id/fix_time" style="@style/Caption"
@@ -21,14 +21,14 @@
                 <TextView android:id="@+id/speed" style="@style/Title"
                     android:gravity="center" android:layout_marginTop="5dp" />
             </LinearLayout>
-            <View android:layout_width="1dp" android:layout_height="match_parent" android:background="#DFE8EB" />
+            <View android:layout_width="1dp" android:layout_height="match_parent" android:background="#EDE4DE" />
             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
                 android:orientation="vertical" android:gravity="center_horizontal">
                 <TextView style="@style/Caption" android:text="@string/heading_label" />
                 <TextView android:id="@+id/heading" style="@style/Title"
                     android:gravity="center" android:layout_marginTop="5dp" />
             </LinearLayout>
-            <View android:layout_width="1dp" android:layout_height="match_parent" android:background="#DFE8EB" />
+            <View android:layout_width="1dp" android:layout_height="match_parent" android:background="#EDE4DE" />
             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
                 android:orientation="vertical" android:gravity="center_horizontal">
                 <TextView style="@style/Caption" android:text="@string/altitude_label" />
@@ -39,6 +39,40 @@
         <TextView android:id="@+id/coordinates" style="@style/Caption"
             android:layout_gravity="center_horizontal" android:textIsSelectable="true"
             android:gravity="center" android:paddingBottom="14dp" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/panel"
+        android:orientation="vertical"
+        android:padding="16dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+            <TextView style="@style/Title"
+                android:layout_width="0dp" android:layout_weight="1"
+                android:text="@string/this_device" />
+            <Button android:id="@+id/device_edit" style="@style/Action"
+                android:enabled="false" android:background="@drawable/chip"
+                android:text="@string/device_edit" />
+        </LinearLayout>
+        <TextView android:id="@+id/device_model" style="@style/Caption" />
+        <TextView android:id="@+id/device_ids" style="@style/Caption"
+            android:layout_marginTop="10dp" android:lineSpacingExtra="4dp"
+            android:textSize="15sp" android:text="@string/device_loading" />
+        <TextView android:id="@+id/sync_status" style="@style/Caption" android:layout_marginTop="12dp"
+            android:textColor="@color/orange_ink" android:textStyle="bold"
+            android:text="@string/sync_status" />
+        <TextView android:id="@+id/sync_history" style="@style/Caption"
+            android:layout_marginTop="4dp" android:lineSpacingExtra="4dp"
+            android:text="@string/sync_history" />
+        <Button android:id="@+id/send_test" style="@style/Action"
+            android:text="@string/send_test" android:visibility="gone" />
+        <Button android:id="@+id/discard_uploads" style="@style/Action"
+            android:textColor="#A02D3F" android:text="@string/discard_uploads"
+            android:visibility="gone" />
     </LinearLayout>
     <TextView android:id="@+id/notification_notice" style="@style/Caption"
         android:layout_marginTop="12dp" android:text="@string/notification_notice"

@@ -4,8 +4,8 @@ A native **Kotlin Android app** for driver-controlled vehicle tracking. It recor
 GPS-first locations in a foreground service that can continue with the screen
 off, falls back to network locations, and shows an on-device test log and map.
 
-**This build does not send locations to GPSWOX.** The eventual destination is the
-user's GPSWOX instance over the phone's data SIM; see [the integration plan](docs/gpswox.md).
+**GPSWOX uploads are off by default.** Test a single saved point before
+enabling automatic delivery. See [OsmAnd setup](docs/gpswox.md).
 
 ## Build and run
 
@@ -66,6 +66,29 @@ Open it in the phone's Files app and choose **Install**. If prompted, allow
 installs from that file manager for this install and turn the permission off
 afterwards. An update requires the same signing key. Uninstalling erases history.
 
+## This Device
+
+On the log screen, tap **This Device → View / edit** to see the full suggested
+Tracker ID. Long-press to select and copy it, or enter an ID already assigned
+by your GPSWOX administrator. Confirm the server accepts that format before
+registering. Clearing app data or reinstalling generates a new suggestion.
+
+Fleet Track does not read hardware identifiers. If required, enter the 15-digit
+IMEI from **Settings → About phone** and tap **Save**. Erase the field and save
+to remove it. **Clear log** leaves these settings intact. The dashboard masks
+both identifiers. The separate IMEI field stays on the phone.
+
+While stopped, enter the registered Tracker ID and complete HTTPS OsmAnd URL
+under **View / edit**. Keep automatic uploads off and save. Record a fix and
+stop. Choose **Send last point once**, review the location and confirm. Check
+the GPSWOX object and fix time before enabling automatic uploads. **Start**
+then sends new fixes and drains matching pending points. **Stop** pauses retries.
+A request in progress can finish. Mobile data or Wi-Fi may be used.
+
+**Clear log** does not remove the independent delivery queue or receipts.
+**Clear upload data** deletes all pending uploads and local receipts after
+confirmation. Neither deletes server records.
+
 ## What gets recorded
 
 - Latitude, longitude, provider fix timestamp, source and horizontal accuracy.
@@ -93,7 +116,7 @@ upload queue. Uninstalling/clearing app data also deletes it.
 ## Current limits
 
 - This is a driver-started prototype: no boot start, automatic process restart,
-  uploads, remote control, guaranteed delivery, or production fleet identity.
+  remote control, guaranteed delivery, or production fleet identity.
 - A force-stop, reboot, OS process kill or device-specific power restriction can
   interrupt tracking. Open the app and press Start again. Test the actual fleet
   phones with the screen off before relying on this operationally.
@@ -111,7 +134,7 @@ upload queue. Uninstalling/clearing app data also deletes it.
 - [Architecture, functioning and data model](docs/architecture.md)
 - [Development methodology](docs/methodology.md)
 - [Automated checks and device test procedure](docs/testing.md)
-- [GPSWOX integration plan](docs/gpswox.md)
+- [GPSWOX setup and delivery](docs/gpswox.md)
 - [Decisions and remaining work](docs/decisions.md)
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

@@ -4,8 +4,9 @@
 
 Fleet Track is a native Kotlin Android app for driver-started vehicle tracking.
 It prefers fresh, sufficiently accurate GPS fixes and falls back to network
-location. This iteration stores a bounded on-device test log. GPSWOX transmission
-is planned, not implemented. Keep that distinction clear in code, UI and docs.
+location. Keep the bounded test history separate from the GPSWOX delivery queue.
+OsmAnd over HTTPS is opt-in and awaits live server verification. Never infer
+delivery from local storage or use production destinations in tests.
 
 ## Before changing code
 

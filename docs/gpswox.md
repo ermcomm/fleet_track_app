@@ -1,54 +1,72 @@
-# GPSWOX integration plan
+# GPSWOX and OsmAnd
 
-## Current boundary
+## First test
 
-This build records locally only. There is no configured GPSWOX endpoint, API
-client, socket, background uploader or delivery status. GPS acquisition and
-recording do not require a data SIM. The SIM supplies internet connectivity for
-the later upload stage, independently of GPS reception.
+1. The self-hosted instance shows OsmAnd active on port 6055. Confirm the
+   **public HTTPS ingestion URL** with the server administrator. A domain
+   and active listener alone do not establish TLS. If the listener speaks
+   plain HTTP, use a trusted HTTPS reverse proxy forwarding POST bodies to
+   the private listener. For example, `https://tracker.example.org/osmand/`
+   could forward to the internal listener's root. Use the actual configured
+   path. The dashboard/login URL and Teltonika port are unsuitable.
+2. Create a separate test object. On a stopped phone, open **This Device →
+   View / edit**, enter the exact Tracker ID and HTTPS address, including any
+   non-default port. Leave automatic uploads off. Save. The manually entered
+   IMEI is never used as a fallback. No device credentials are bundled.
+3. Obtain a point with Start and Stop. Review **Send last point once** and
+   confirm only if the point may be disclosed to that destination. A failed
+   one-shot attempt does not create a pending row. When a backlog exists,
+   **Retry oldest queued point** attempts one matching row instead.
+4. Check the test object's history for the original timestamp, coordinates,
+   speed, course and height. Compare with the phone. Verify server timezone
+   and speed configuration. Check the same endpoint over cellular with Wi-Fi
+   off. Only then enable uploads, save and press Start again.
+5. Turn data off, record several points, then restore data while recording.
+   Check delivery order, pending counts, server duplicates and oldest/newest
+   timestamps. Stop pauses automatic sends. Restart requires driver action.
 
-GPSWOX documents tracker-specific server ports and identifiers. The instance's
-enabled ingestion protocol must be confirmed before implementing a sender; do
-not assume an arbitrary JSON POST to its web/API URL will ingest positions.
-See [tracker configuration](https://www.gpswox.com/en/user-manual/gps-device-activation-manual)
-and [tracking-port administration](https://www.gpswox.com/en/user-manual/admin-panel-setup).
+## Wire format and receipt
 
-## Inputs required before transmission
+[OsmAnd form parameters](https://www.traccar.org/osmand/) are sent via HTTPS
+POST. The body contains id, timestamp (original UTC epoch milliseconds),
+lat, lon, accuracy (metres), and when supplied, speed (knots), bearing
+(degrees) and altitude (WGS84 metres). Missing measurements are omitted.
+The app does not forward the separate IMEI, session ID, source, mock flag
+or optional uncertainty fields. Simulated points can be sent, so use a
+dedicated object. Local receipt details include local context such as source.
 
-- The instance hostname/address and enabled tracker ingestion protocol/port.
-- Transport and security requirements: HTTPS/TLS, TCP/UDP, credentials or other
-  device authentication; confirm the actual instance supports the chosen path.
-- The device identifier registered in GPSWOX and how a phone maps to a vehicle.
-  Use a provisioned identifier; do not assume access to hardware IMEI is needed.
-- Exact payload, acknowledgement and timestamp format, and the units expected for
-  speed, heading, altitude and accuracy. Preserve nullable measurements explicitly.
-- Whether the server accepts source, uncertainty and mock flags, and how it
-  treats delayed/out-of-order fixes and duplicate messages.
-- Required reporting interval, offline capacity, retry policy, and desired use
-  of cellular versus Wi-Fi. Android normally routes over its active network;
-  strict SIM-only routing would be a separate requirement.
+The provisional acknowledgement is HTTP 200 with an empty body or plain OK.
+Redirects, HTML, other codes and unknown replies do not clear pending points.
+This follows the empty success response used by a
+[reference decoder](https://github.com/traccar/traccar/blob/master/src/main/java/org/traccar/protocol/OsmAndProtocolDecoder.java).
+The target GPSWOX version is unverified. A proxy returning an unrelated 200
+can give a false acknowledgement. Validate against object history. The displayed
+time is the phone's receipt time, separate from the original fix timestamp.
+No command or arbitrary response body is executed or displayed.
 
-No credentials or real server identifiers belong in source control.
+## Delivery guarantees and limits
 
-## Proposed next-stage flow
+- Automatic upload is off by default. Each accepted point during an enabled
+  trip is queued transactionally with the local append. The five-second
+  minimum recording interval stays unchanged. No automatic history backfill.
+- One request at a time in insertion order. Ten-second connection and read
+  timeouts. Automatic failures retain the head row and retry after 5 seconds,
+  doubling up to 5 minutes. Stop prevents further scheduling. An in-flight
+  request can finish. Matching backlog resumes at the next enabled Start.
+- Endpoint and Tracker ID scope both the queue and latest accepted receipt.
+  Changing either parks earlier rows. Restore the exact settings to resume.
+  Clearing history leaves deliveries alone. Clear upload data removes pending
+  and acknowledged rows across all destinations. Clearing app data also loses them.
+- A lost acknowledgement or process death can cause duplicates. Local row IDs
+  do not provide server deduplication. Persistent rejections block newer points.
+  No automatic expiry or queue size cap. Monitor free storage during outages.
+  A storage failure can interrupt recording. Establish a fleet retention policy
+  and server deduplication before rollout.
+- Android selects the active network. No SIM-only enforcement. HTTPS uses the
+  system trust store and hostname verification. Tracker IDs alone provide no
+  strong authentication. Confirm authentication, access controls, rate limits
+  and proxy log privacy before production. Never commit or log real identifiers,
+  credentials or locations.
 
-```text
-Accepted fix -> transactional durable outbox -> protocol encoder -> GPSWOX
-                         ^                             |
-                         +--- retry / acknowledgement -+
-```
-
-Record the original fix timestamp and a stable message ID before transmission.
-Retain unsent data through outages and process restarts, retry with backoff, and
-mark delivered only according to the protocol's acknowledgement semantics. Design
-idempotency where supported; do not promise exactly-once delivery without a server
-contract. Network work must not block location collection or UI rendering.
-
-The current rolling 1,000-point log **must not become an outbox unchanged**: its
-retention pruning deliberately discards old points without delivery checks. Add
-schema migrations, acknowledgement state and an explicit capacity policy first.
-
-Integration validation should cover no SIM/data outage, reconnection and backlog,
-partial sends, server rejection, timeout, duplicate retry, clock changes, unit
-conversion and GPS/network transitions. Verify actual received locations, speed,
-course and altitude in the target GPSWOX instance before calling it integrated.
+See [GPSWOX tracking ports](https://www.gpswox.com/en/user-manual/admin-panel-setup)
+and [mobile tracker setup](https://www.gpswox.com/en/user-manual/apps-manual/mobile-gps-tracker).
